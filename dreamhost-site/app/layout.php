@@ -48,6 +48,8 @@ function render_layout(string $title, string $description, string $content, stri
   <link rel="icon" href="<?= asset('favicon.ico') ?>">
   <link rel="apple-touch-icon" sizes="180x180" href="<?= asset('apple-touch-icon.png') ?>">
   <link rel="manifest" href="<?= asset('site.webmanifest') ?>">
+  <meta name="theme-color" content="#07020f">
+  <script>try{var t=localStorage.getItem('nodestrich.theme');if(t==='light'||t==='blackout')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="<?= asset('assets/styles.css') ?>">
   <script defer src="<?= asset('assets/app.js') ?>"></script>
 </head>
@@ -56,7 +58,9 @@ function render_layout(string $title, string $description, string $content, stri
   <nav class="site-nav">
     <div class="container nav-inner">
       <a href="/" class="brand-link" aria-label="Nodestrich home">
-        <img src="<?= asset('nodestrich_logo_black_circle.svg') ?>" alt="Nodestrich" class="brand-logo">
+        <img src="<?= asset('nodestrich_logo_black_circle.svg') ?>" alt="Nodestrich" class="brand-logo logo-variant for-dark">
+        <img src="<?= asset('nodestrich_logo_dark_text.svg') ?>" alt="Nodestrich" class="brand-logo logo-variant for-light">
+        <img src="<?= asset('nodestrich_logo_white.svg') ?>" alt="Nodestrich" class="brand-logo logo-variant for-blackout">
       </a>
 
       <div class="nav-desktop">
@@ -71,6 +75,7 @@ function render_layout(string $title, string $description, string $content, stri
       </div>
 
       <div class="nav-actions">
+        <?= render_theme_switch() ?>
         <?= render_donation_link($currentPath) ?>
         <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-nav-toggle>
           <span></span>
@@ -98,7 +103,8 @@ function render_layout(string $title, string $description, string $content, stri
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <img src="<?= asset('nodestrich_logo_white.svg') ?>" alt="Nodestrich" class="footer-logo">
+      <img src="<?= asset('nodestrich_logo_white.svg') ?>" alt="Nodestrich" class="footer-logo logo-variant for-dark for-blackout">
+      <img src="<?= asset('nodestrich_logo_dark_text.svg') ?>" alt="Nodestrich" class="footer-logo logo-variant for-light">
       <p>Nodestrich is an open-source project built for the Nostr community.</p>
       <p>
         We encourage members of our community to contribute their knowledge and experience on
@@ -117,6 +123,21 @@ function render_donation_link(string $currentPath): string
     return '<a href="/donate" class="donation-nav" aria-label="Donate to Nodestrich" title="Donate to Nodestrich"' . ($active ? ' aria-current="page"' : '') . '>'
         . '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#a855f7" d="M16 28 4.2 16.5C-3 9.5 7.3-1 16 7.3 24.7-1 35 9.5 27.8 16.5Z"/><path fill="#fff" d="m18 7-8 11h5l-1 8 8-12h-5Z"/></svg>'
         . '</a>';
+}
+
+function render_theme_switch(): string
+{
+    $options = ['dark' => 'Dark', 'light' => 'Light', 'blackout' => 'Blackout'];
+    $html = '<div class="theme-switch" data-theme-switch>'
+        . '<button type="button" class="theme-switch-btn" aria-label="Color theme" title="Color theme" aria-haspopup="true" aria-expanded="false" data-theme-toggle>'
+        . '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>'
+        . '</button>'
+        . '<div class="theme-menu" role="menu" aria-label="Color theme" data-theme-menu hidden>';
+    foreach ($options as $value => $label) {
+        $html .= '<button type="button" role="menuitemradio" aria-checked="false" data-theme-option="' . $value . '">'
+            . '<span class="theme-swatch is-' . $value . '" aria-hidden="true"></span>' . $label . '</button>';
+    }
+    return $html . '</div></div>';
 }
 
 function render_search_box(): string

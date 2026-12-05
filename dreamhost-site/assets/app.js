@@ -6,6 +6,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     setupNavigation();
+    setupThemeSwitch();
     setupSearchBoxes();
     setupFilters();
     setupCounters();
@@ -25,6 +26,89 @@
       nav.toggleAttribute('hidden', !isOpen);
       toggle.setAttribute('aria-expanded', String(isOpen));
       toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    });
+  }
+
+  // Color themes: dark (default), light, blackout. The inline <head> script applies the
+  // saved choice before first paint; this wires the switcher and tells charts to redraw.
+  const THEME_KEY = 'nodestrich.theme';
+  const THEMES = ['dark', 'light', 'blackout'];
+  const THEME_COLORS = { dark: '#07020f', light: '#f6f2fb', blackout: '#000000' };
+
+  function currentTheme() {
+    const t = document.documentElement.getAttribute('data-theme');
+    return THEMES.includes(t) ? t : 'dark';
+  }
+
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'dark') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+    try {
+      if (theme === 'dark') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, theme);
+    } catch (e) { /* storage unavailable: the choice lasts for this page only */ }
+    syncThemeChrome(theme);
+    document.dispatchEvent(new CustomEvent('nodestrich:themechange', { detail: { theme } }));
+  }
+
+  function syncThemeChrome(theme) {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
+    document.querySelectorAll('[data-theme-option]').forEach((opt) => {
+      opt.setAttribute('aria-checked', String(opt.getAttribute('data-theme-option') === theme));
+    });
+  }
+
+  function setupThemeSwitch() {
+    syncThemeChrome(currentTheme());
+    document.querySelectorAll('[data-theme-switch]').forEach((wrap) => {
+      const toggle = wrap.querySelector('[data-theme-toggle]');
+      const menu = wrap.querySelector('[data-theme-menu]');
+      if (!toggle || !menu) return;
+      const setOpen = (open) => {
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(menu.hidden);
+        if (!menu.hidden) {
+          const checked = menu.querySelector('[aria-checked="true"]');
+          if (checked) checked.focus();
+        }
+      });
+      menu.addEventListener('click', (e) => {
+        const opt = e.target.closest('[data-theme-option]');
+        if (!opt) return;
+        applyTheme(opt.getAttribute('data-theme-option'));
+        setOpen(false);
+        toggle.focus();
+      });
+      menu.addEventListener('keydown', (e) => {
+        const items = [...menu.querySelectorAll('[data-theme-option]')];
+        const i = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const next = (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          items[next].focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.hidden && !wrap.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !menu.hidden) {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+    });
+    // Keep tabs in sync when the theme changes in another window
+    window.addEventListener('storage', (e) => {
+      if (e.key !== THEME_KEY) return;
+      const theme = THEMES.includes(e.newValue) ? e.newValue : 'dark';
+      if (theme !== currentTheme()) applyTheme(theme);
     });
   }
 

@@ -348,6 +348,8 @@
         window.addEventListener('resize', drawChart);
       }
 
+      document.addEventListener('nodestrich:themechange', () => drawChart());
+
       // Re-order the projected strip when the layout switches between side-by-side and stacked.
       STACKED_QUERY.addEventListener('change', () => {
         if (el.projectedBlocks) el.projectedBlocks.innerHTML = '';
@@ -1387,6 +1389,19 @@
       return grad;
     }
 
+    // Chart chrome colors come from the page theme (see --chart-* in styles.css)
+    function chartTheme() {
+      const cs = getComputedStyle(document.documentElement);
+      const read = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+      return {
+        label: read('--chart-label', 'rgba(216, 198, 240, 0.7)'),
+        grid: read('--chart-grid', 'rgba(255, 255, 255, 0.08)'),
+        cursor: read('--chart-cursor', 'rgba(255, 255, 255, 0.35)'),
+        ring: read('--chart-ring', '#090412'),
+        axisRight: read('--chart-axis-right', 'rgba(56, 189, 248, 0.8)'),
+      };
+    }
+
     function drawChart(existingDataset) {
       if (!el.canvas || !el.chartWrap) return;
       const dataset = existingDataset || buildChartDataset();
@@ -1404,9 +1419,10 @@
       if (!ctx) return;
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, width, height);
+      const theme = chartTheme();
 
       if (!points.length) {
-        ctx.fillStyle = 'rgba(216, 198, 240, 0.65)';
+        ctx.fillStyle = theme.label;
         ctx.font = '13px Inter, ui-sans-serif, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('Waiting for historical mempool data…', width / 2, height / 2);
@@ -1487,14 +1503,14 @@
       for (const tickVal of ticks) {
         const y = mapY(tickVal);
         if (y < padTop - 4 || y > padTop + plotH + 4) continue;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.strokeStyle = theme.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
         ctx.lineTo(padLeft + plotW, y);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(216, 198, 240, 0.72)';
+        ctx.fillStyle = theme.label;
         ctx.fillText(formatAxisVal(tickVal, dataset.unit), padLeft - 8, y);
       }
 
@@ -1502,7 +1518,7 @@
       if (hasRightAxis) {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.fillStyle = theme.axisRight;
         for (let i = 0; i <= 4; i++) {
           const val = rMin + (i / 4) * (rMax - rMin);
           const y = mapRightY(val);
@@ -1514,7 +1530,7 @@
       const xTickCount = width < 480 ? 4 : 6;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = 'rgba(216, 198, 240, 0.68)';
+      ctx.fillStyle = theme.label;
       for (let i = 0; i < xTickCount; i++) {
         const idx = Math.round((i / Math.max(1, xTickCount - 1)) * (points.length - 1));
         const x = mapX(idx);
@@ -1616,7 +1632,7 @@
         const idx = state.hoverIndex;
         const x = mapX(idx);
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.strokeStyle = theme.cursor;
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -1636,7 +1652,7 @@
             ctx.fillStyle = dotColor;
             ctx.fill();
             ctx.lineWidth = 1.6;
-            ctx.strokeStyle = '#090412';
+            ctx.strokeStyle = theme.ring;
             ctx.stroke();
           }
         }
