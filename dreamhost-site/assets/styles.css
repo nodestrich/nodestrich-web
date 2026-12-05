@@ -4362,6 +4362,8 @@ html[data-theme="light"] {
 
 html[data-theme="light"] .aurora i { opacity: 0.16; }
 html[data-theme="light"] .aurora i:nth-child(3) { opacity: 0.12; }
+html[data-theme="light"] .brand-logo,
+html[data-theme="light"] .footer-logo { filter: none; }
 
 html[data-theme="blackout"] {
   --page: #000;
