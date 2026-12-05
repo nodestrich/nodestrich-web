@@ -269,6 +269,48 @@
       });
     }
 
+    // Mouse drag-to-scroll on the block strips (touch already scrolls natively)
+    [el.projectedBlocks, el.confirmedBlocks].forEach((strip) => {
+      if (!strip) return;
+      let drag = null;
+      let suppressClick = false;
+      strip.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        drag = { x: e.clientX, left: strip.scrollLeft, moved: false, id: e.pointerId };
+      });
+      strip.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) < 5) return;
+        if (!drag.moved) {
+          drag.moved = true;
+          strip.setPointerCapture(drag.id);
+          strip.classList.add('is-dragging');
+        }
+        strip.scrollLeft = drag.left - dx;
+      });
+      const end = () => {
+        if (!drag) return;
+        if (drag.moved) {
+          suppressClick = true;
+          strip.classList.remove('is-dragging');
+          setTimeout(() => { suppressClick = false; }, 0);
+        }
+        drag = null;
+      };
+      strip.addEventListener('pointerup', end);
+      strip.addEventListener('pointercancel', end);
+      // A drag that ends over a block shouldn't also select it
+      strip.addEventListener('click', (e) => {
+        if (suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClick = false;
+        }
+      }, true);
+      strip.addEventListener('dragstart', (e) => e.preventDefault());
+    });
+
     // Canvas hover & touch interactions
     if (el.canvas) {
       const handlePointer = (clientX, clientY) => {

@@ -2980,8 +2980,23 @@ th { background: rgb(139 92 255 / 0.16); }
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   overscroll-behavior-x: contain;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mempool-blocks-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.mempool-blocks-strip.is-dragging {
+  cursor: grabbing;
+}
+
+.mempool-blocks-strip.is-dragging > .mempool-block-card {
+  pointer-events: none;
 }
 
 .mempool-blocks-strip > .mempool-block-card {
