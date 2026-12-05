@@ -7,6 +7,8 @@
   const BLOCK_CAPACITY_VBS = 1000000 / 600; // ~1,666.67 vB/s
   const MAX_PROJECTED = 8; // mempool.space returns up to 8 projected blocks
   const MAX_CONFIRMED = 15; // /v1/blocks returns the latest 15
+  // Matches the CSS breakpoint where the projected and confirmed strips stack vertically.
+  const STACKED_QUERY = window.matchMedia('(max-width: 960px)');
 
   const FEE_LEVELS = [
     0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100,
@@ -303,6 +305,12 @@
       } else {
         window.addEventListener('resize', drawChart);
       }
+
+      // Re-order the projected strip when the layout switches between side-by-side and stacked.
+      STACKED_QUERY.addEventListener('change', () => {
+        if (el.projectedBlocks) el.projectedBlocks.innerHTML = '';
+        renderBlocks();
+      });
     }
 
     function hideTooltip() {
@@ -316,7 +324,7 @@
     function updateChartSubtitle() {
       if (!el.chartSubtitle) return;
       if (state.mode === 'fees') {
-        el.chartSubtitle.textContent = 'Color-graded fee pressure (left) overlaid with mempool backlog (right) & tx inflow volume';
+        el.chartSubtitle.textContent = 'Fee rate (left axis, color-graded by pressure) with mempool backlog (right axis) and tx inflow volume';
       } else if (state.mode === 'depth') {
         el.chartSubtitle.textContent = 'Stacked unconfirmed mempool backlog (vMB) grouped by fee-rate tier over time';
       } else {
@@ -974,11 +982,15 @@
 
       if (el.projectedBlocks) {
         const blocks = state.mempoolBlocks.slice(0, MAX_PROJECTED);
-        // Order right-to-TIP like mempool.space: ..., +2, Next Block -> | TIP |
-        const ordered = blocks.map((b, origIdx) => ({ b, origIdx })).reverse();
+        // Side by side: ..., +2, Next Block -> | TIP | like mempool.space.
+        // Stacked: Next Block first, sitting above the newest confirmed block.
+        const stacked = STACKED_QUERY.matches;
+        const indexed = blocks.map((b, origIdx) => ({ b, origIdx }));
+        const ordered = stacked ? indexed : indexed.reverse();
         const strip = el.projectedBlocks;
         const hadContent = strip.childElementCount > 0;
         const fromEnd = strip.scrollWidth - strip.clientWidth - strip.scrollLeft;
+        const fromStart = strip.scrollLeft;
 
         el.projectedBlocks.innerHTML = ordered.map(({ b, origIdx }) => {
           const fillPct = Math.min(100, Math.max(10, Math.round((Number(b.blockVSize) / 1e6) * 100)));
@@ -1017,7 +1029,9 @@
         }).join('');
 
         // Keep Next Block anchored next to TIP, preserving the user's scroll offset on live re-renders
-        strip.scrollLeft = strip.scrollWidth - strip.clientWidth - (hadContent ? fromEnd : 0);
+        strip.scrollLeft = stacked
+          ? (hadContent ? fromStart : 0)
+          : strip.scrollWidth - strip.clientWidth - (hadContent ? fromEnd : 0);
       }
 
       if (el.confirmedBlocks) {

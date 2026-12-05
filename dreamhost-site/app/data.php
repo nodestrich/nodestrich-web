@@ -429,6 +429,133 @@ function get_btc_price(): array
     return $result;
 }
 
+/** Fiat currencies with history from mempool.space; others are scaled from USD at today's cross rate. */
+const BTC_HISTORY_NATIVE = ['USD', 'EUR', 'GBP', 'CAD', 'CHF', 'AUD', 'JPY'];
+
+/** Live BTC price in every fiat currency Coinbase lists, plus currency names. */
+function get_btc_rates(): array
+{
+    $cached = read_json_cache('btc-rates.json', 60);
+    if (is_array($cached)) {
+        return $cached;
+    }
+
+    $names = read_json_cache('fiat-names.json', 86400);
+    if (!is_array($names) || !$names) {
+        $currencies = http_json('https://api.coinbase.com/v2/currencies', ['timeout' => 10]);
+        $names = [];
+        foreach ($currencies['data'] ?? [] as $currency) {
+            if (isset($currency['id'], $currency['name']) && preg_match('/^[A-Z]{3}$/', (string) $currency['id'])) {
+                $names[(string) $currency['id']] = (string) $currency['name'];
+            }
+        }
+        if (!$names) {
+            throw new RuntimeException('Currency list was empty.');
+        }
+        write_json_cache('fiat-names.json', $names);
+    }
+
+    $response = http_json('https://api.coinbase.com/v2/exchange-rates?currency=BTC', ['timeout' => 10]);
+    $rates = [];
+    foreach ($response['data']['rates'] ?? [] as $code => $rate) {
+        if (isset($names[$code]) && is_numeric($rate) && (float) $rate > 0) {
+            $rates[$code] = (float) $rate;
+        }
+    }
+    if (!isset($rates['USD'])) {
+        throw new RuntimeException('BTC rates response was empty.');
+    }
+
+    ksort($rates);
+    $result = [
+        'fetchedAt' => time(),
+        'rates' => $rates,
+        'names' => array_intersect_key($names, $rates),
+        'native' => BTC_HISTORY_NATIVE,
+    ];
+    write_json_cache('btc-rates.json', $result);
+    return $result;
+}
+
+/**
+ * BTC price history for one fiat currency: one point per UTC day since 2010,
+ * plus hourly points for the last 8 days. Currencies mempool.space does not
+ * track are scaled from USD at today's cross rate and flagged approximate.
+ */
+function get_btc_price_history(string $currency): array
+{
+    $currency = strtoupper(trim($currency));
+    if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+        throw new InvalidArgumentException('Invalid currency.');
+    }
+
+    $table = read_json_cache('btc-history.json', 3600);
+    if (!is_array($table) || !isset($table['daily'])) {
+        $response = http_json('https://mempool.space/api/v1/historical-price', ['timeout' => 30]);
+        $prices = $response['prices'] ?? [];
+        if (!is_array($prices) || !$prices) {
+            throw new RuntimeException('Price history response was empty.');
+        }
+        usort($prices, static fn (array $a, array $b): int => ($a['time'] ?? 0) <=> ($b['time'] ?? 0));
+
+        $row = static function (array $point): array {
+            $out = [(int) $point['time']];
+            foreach (BTC_HISTORY_NATIVE as $code) {
+                $value = $point[$code] ?? -1;
+                $out[] = is_numeric($value) && (float) $value > 0 ? (float) $value : null;
+            }
+            return $out;
+        };
+
+        $daily = [];
+        $hourly = [];
+        $hourlyFrom = time() - 8 * 86400;
+        foreach ($prices as $point) {
+            if (!isset($point['time'])) {
+                continue;
+            }
+            $day = intdiv((int) $point['time'], 86400) * 86400;
+            $daily[$day] = $row($point);
+            $daily[$day][0] = $day;
+            if ((int) $point['time'] >= $hourlyFrom) {
+                $hourly[] = $row($point);
+            }
+        }
+
+        $table = ['daily' => array_values($daily), 'hourly' => $hourly];
+        write_json_cache('btc-history.json', $table);
+    }
+
+    $index = array_search($currency, BTC_HISTORY_NATIVE, true);
+    $native = $index !== false;
+    $scale = 1.0;
+    if (!$native) {
+        $rates = get_btc_rates()['rates'];
+        if (!isset($rates[$currency])) {
+            throw new InvalidArgumentException('Unsupported currency.');
+        }
+        $scale = $rates[$currency] / $rates['USD'];
+    }
+    $column = $native ? $index + 1 : 1;
+
+    $pick = static function (array $rows) use ($column, $scale): array {
+        $out = [];
+        foreach ($rows as $r) {
+            if ($r[$column] !== null) {
+                $out[] = [$r[0], round($r[$column] * $scale, 6)];
+            }
+        }
+        return $out;
+    };
+
+    return [
+        'currency' => $currency,
+        'approximate' => !$native,
+        'daily' => $pick($table['daily']),
+        'hourly' => $pick($table['hourly']),
+    ];
+}
+
 function get_mempool_live(): array
 {
     $cached = read_json_cache('mempool-live.json', 20);

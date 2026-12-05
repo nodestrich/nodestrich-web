@@ -32,7 +32,13 @@ function route_page(string $path): array
             'Mempool Fee Visualizer',
             'Real-time Bitcoin mempool fee pressure gauge, historical benchmarks, dual-axis fee & backlog trends across 2H, 24H, 3D, 1W, 1M, 3M, and 1Y.',
             render_mempool_page(),
-            ['image' => mempool_social_card_url(), 'type' => 'website'],
+            ['image' => tool_social_card_url('mempool'), 'type' => 'website'],
+        ],
+        $path === '/converter' || $path === '/tools/converter' => [
+            'Bitcoin Converter',
+            'Convert between sats, BTC and 150+ fiat currencies at the live price, travel back to any date since 2010, and chart the BTC price over time.',
+            render_converter_page(),
+            ['image' => tool_social_card_url('converter'), 'type' => 'website'],
         ],
         $path === '/donate' => [
             'Donate',
@@ -181,6 +187,7 @@ function render_home_page(): string
   </div>
 
   <?= render_mempool_home_strip() ?>
+  <?= render_converter_home_strip() ?>
 
   <div class="section-heading">
     <h2>Community stats</h2>
@@ -500,7 +507,7 @@ function render_tools_page(): string
     <div class="tool-stack">
       <?= render_mempool_tools_card() ?>
       <?= render_bolt11_tool() ?>
-      <?= render_converter_tool() ?>
+      <?= render_converter_tools_card() ?>
       <?= render_channel_calculator_tool() ?>
     </div>
   </section>
@@ -584,6 +591,40 @@ function render_mempool_home_strip(): string
 <script defer src="<?= asset('assets/mempool.js') ?>"></script>
 <?php
     return (string) ob_get_clean();
+}
+
+/** Homepage glance strip: live BTC price in the visitor's converter currency, linking to /converter. */
+function render_converter_home_strip(): string
+{
+    return <<<'HTML'
+<a class="mempool-home-strip xconv-home-strip" href="/converter" data-xconv-slim aria-label="Live Bitcoin price — open the Bitcoin Converter">
+  <div class="mempool-slim-brand">
+    <span class="xconv-slim-coin" aria-hidden="true">&#8383;</span>
+    <span class="mempool-slim-kicker"><span class="mempool-slim-live-dot" aria-hidden="true"></span>Bitcoin Price</span>
+  </div>
+
+  <div class="mempool-slim-metrics">
+    <div class="mempool-slim-metric is-price">
+      <span>1 BTC</span>
+      <strong data-xconv-slim-price>—</strong>
+    </div>
+    <div class="mempool-slim-metric">
+      <span>Sats</span>
+      <strong data-xconv-slim-sats>—</strong>
+    </div>
+    <div class="mempool-slim-metric">
+      <span>24h</span>
+      <strong data-xconv-slim-change>—</strong>
+    </div>
+    <div class="mempool-slim-spark-wrap" aria-hidden="true">
+      <svg class="mempool-slim-spark" viewBox="0 0 84 26" preserveAspectRatio="none"><path class="xconv-slim-line" data-xconv-slim-spark d=""/></svg>
+    </div>
+  </div>
+
+  <span class="mempool-slim-cta">Converter <span class="mempool-slim-arrow" aria-hidden="true">&#8594;</span></span>
+</a>
+HTML
+        . '<script defer src="' . e(asset('assets/converter.js')) . '"></script>';
 }
 
 function render_mempool_tools_card(): string
@@ -789,7 +830,7 @@ function render_mempool_visualizer_tool(bool $standalone = false): string
       <div class="mempool-chart-top">
         <div>
           <h4>Mempool Fee &amp; Backlog Chart</h4>
-          <p class="muted small" data-mp-chart-subtitle>Color-graded fee pressure (left) overlaid with mempool backlog (right) &amp; tx inflow volume</p>
+          <p class="muted small" data-mp-chart-subtitle>Fee rate (left axis, color-graded by pressure) with mempool backlog (right axis) and tx inflow volume</p>
         </div>
         <div class="mempool-chart-controls-right">
           <div class="mempool-period-tabs" role="tablist" aria-label="Time period">
@@ -927,12 +968,12 @@ function render_mempool_visualizer_tool(bool $standalone = false): string
 
     <div class="mempool-chain-layout">
       <div class="mempool-chain-group">
-        <div class="mempool-chain-label mempool-chain-label-right">Upcoming Projected Blocks &rarr;</div>
+        <div class="mempool-chain-label mempool-chain-label-right">Upcoming Projected Blocks <span class="mempool-chain-arrow" aria-hidden="true"></span></div>
         <div class="mempool-blocks-strip is-projected-strip" data-mp-projected-blocks></div>
       </div>
       <div class="mempool-chain-divider" data-mp-tip-divider aria-hidden="true"></div>
       <div class="mempool-chain-group">
-        <div class="mempool-chain-label">Recently Confirmed Blocks</div>
+        <div class="mempool-chain-label">Recently Confirmed Blocks <span class="mempool-chain-hint">newest first</span></div>
         <div class="mempool-blocks-strip is-confirmed-strip" data-mp-confirmed-blocks></div>
       </div>
     </div>
@@ -975,19 +1016,151 @@ function render_bolt11_tool(): string
 HTML;
 }
 
+function render_converter_page(): string
+{
+    ob_start();
+    ?>
+<section class="container page-section">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/tools">Tools</a>
+    <span>/</span>
+    <span>Bitcoin Converter</span>
+  </nav>
+  <h1>Bitcoin Converter</h1>
+  <p class="lede">
+    Convert between sats, BTC and 150+ fiat currencies at the live price, travel back to any date
+    since 2010 to see what an amount was worth then, and chart the BTC price over time.
+  </p>
+  <?= render_converter_tool() ?>
+</section>
+<?php
+    return (string) ob_get_clean();
+}
+
+/** Starter widget for /tools: live conversion only, linking to the full /converter page. */
+function render_converter_tools_card(): string
+{
+    return <<<'HTML'
+<article class="tool-panel xconv xconv-compact" id="converter" data-xconv>
+  <div class="xconv-head">
+    <div>
+      <h3>Bitcoin Converter</h3>
+      <p class="muted small xconv-price" data-xconv-price>Loading live price&hellip;</p>
+    </div>
+    <a class="button primary inline mempool-btn-sm" href="/converter">Open full converter &#8599;</a>
+  </div>
+HTML
+        . render_converter_fields()
+        . <<<'HTML'
+  <p class="muted small xconv-source">Time Travel to any date since 2010 and price charts are on the <a href="/converter">full converter</a>.</p>
+</article>
+HTML
+        . '<script defer src="' . e(asset('assets/converter.js')) . '"></script>';
+}
+
+/** The linked fiat and bitcoin amount fields, shared by the full converter and the /tools widget. */
+function render_converter_fields(): string
+{
+    return <<<'HTML'
+  <div class="xconv-fields">
+    <div class="xconv-field">
+      <input type="text" inputmode="decimal" autocomplete="off" aria-label="Fiat amount" data-xconv-fiat>
+      <span class="xconv-currency">
+        <span class="xconv-currency-code" data-xconv-currency-code aria-hidden="true">USD</span>
+        <select aria-label="Fiat currency" data-xconv-currency>
+          <option value="USD">USD</option>
+        </select>
+      </span>
+      <button type="button" class="xconv-copy" aria-label="Copy fiat amount" title="Copy" data-xconv-copy="fiat"><svg class="xconv-icon-copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="xconv-icon-done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+    </div>
+    <span class="xconv-swap" aria-hidden="true">&#8644;</span>
+    <div class="xconv-field">
+      <input type="text" inputmode="decimal" autocomplete="off" aria-label="Bitcoin amount" data-xconv-btc>
+      <div class="xconv-units" role="radiogroup" aria-label="Bitcoin unit">
+        <button type="button" role="radio" aria-checked="true" class="is-active" data-xconv-unit="SAT">SAT</button>
+        <button type="button" role="radio" aria-checked="false" data-xconv-unit="BTC">BTC</button>
+      </div>
+      <button type="button" class="xconv-copy" aria-label="Copy bitcoin amount" title="Copy" data-xconv-copy="btc"><svg class="xconv-icon-copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="xconv-icon-done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+    </div>
+  </div>
+
+HTML;
+}
+
 function render_converter_tool(): string
 {
     return <<<'HTML'
-<article class="tool-panel" data-converter-tool>
-  <h3>Sats / BTC / USD Converter</h3>
-  <div class="price-status" data-price-status>Loading price...</div>
-  <div class="form-stack">
-    <label>Satoshis <input type="text" inputmode="numeric" placeholder="100,000" data-sats-input></label>
-    <label>Bitcoin (BTC) <input type="text" inputmode="decimal" placeholder="0.00100000" data-btc-input></label>
-    <label>USD <input type="text" inputmode="decimal" placeholder="0.00" data-usd-input disabled></label>
+<article class="tool-panel xconv" data-xconv>
+  <div class="xconv-head">
+    <div>
+      <h3>Bitcoin Converter</h3>
+      <p class="muted small xconv-price" data-xconv-price>Loading live price&hellip;</p>
+    </div>
+    <div class="mempool-mode-tabs" role="tablist" aria-label="Price mode">
+      <button type="button" class="mempool-tab is-active" role="tab" aria-selected="true" data-xconv-mode="live">Live Price</button>
+      <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-mode="travel">Time Travel</button>
+    </div>
   </div>
+
+  <div class="xconv-travel" data-xconv-travel hidden>
+    <label class="xconv-date">Price on
+      <input type="date" min="2010-07-18" data-xconv-date>
+    </label>
+    <div class="xconv-chips" aria-label="Quick dates">
+      <button type="button" class="xconv-chip" data-xconv-ago="1m">1 month ago</button>
+      <button type="button" class="xconv-chip" data-xconv-ago="1y">1 year ago</button>
+      <button type="button" class="xconv-chip" data-xconv-ago="4y">4 years ago</button>
+      <button type="button" class="xconv-chip" data-xconv-ago="10y">10 years ago</button>
+    </div>
+  </div>
+
+HTML
+        . render_converter_fields()
+        . <<<'HTML'
+  <div class="xconv-compare" data-xconv-compare hidden></div>
+
+  <div class="xconv-chart-card">
+    <div class="xconv-chart-top">
+      <p class="muted small" data-xconv-chart-label>BTC price</p>
+      <div class="xconv-chart-controls">
+      <div class="mempool-scale-toggle" role="group" aria-label="Y-axis scale">
+        <button type="button" class="mempool-chip is-active" aria-pressed="true" data-xconv-scale="linear">Linear</button>
+        <button type="button" class="mempool-chip" aria-pressed="false" data-xconv-scale="log">Log</button>
+      </div>
+      <div class="mempool-period-tabs" role="tablist" aria-label="Chart range">
+        <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-range="1d">1D</button>
+        <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-range="1w">1W</button>
+        <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-range="1m">1M</button>
+        <button type="button" class="mempool-tab is-active" role="tab" aria-selected="true" data-xconv-range="1y">1Y</button>
+        <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-range="5y">5Y</button>
+        <button type="button" class="mempool-tab" role="tab" aria-selected="false" data-xconv-range="all">All</button>
+      </div>
+      </div>
+    </div>
+    <div class="xconv-chart" data-xconv-chart>
+      <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="xconv-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff4fd8" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#8b5cff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="xconv-area" data-xconv-area d=""/>
+        <path class="xconv-line" data-xconv-line d=""/>
+        <line class="xconv-marker" data-xconv-marker x1="0" x2="0" y1="0" y2="240" hidden/>
+      </svg>
+      <div class="xconv-axis-y" data-xconv-axis-y></div>
+      <div class="xconv-hover" data-xconv-hover hidden><span class="xconv-dot"></span><div class="xconv-tip" data-xconv-tip></div></div>
+      <div class="xconv-chart-empty muted small" data-xconv-chart-empty>Loading price history&hellip;</div>
+    </div>
+    <div class="xconv-axis-x muted small" data-xconv-axis-x></div>
+    <p class="muted small xconv-hint" data-xconv-hint>Click the chart to travel to that date.</p>
+  </div>
+
+  <p class="muted small xconv-source">Live rates from Coinbase. Price history from mempool.space<span data-xconv-approx hidden>; for this currency it is estimated from the USD price at today&rsquo;s exchange rate</span>.</p>
 </article>
-HTML;
+HTML
+        . '<script defer src="' . e(asset('assets/converter.js')) . '"></script>';
 }
 
 function render_channel_calculator_tool(): string
