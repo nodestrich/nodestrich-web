@@ -1314,6 +1314,7 @@ td {
   --cool-text: #4ade80;
   --chart-axis-right: rgb(56 189 248 / 0.8);
   --code-bg: rgb(0 0 0 / 0.45);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 16px 40px -20px rgb(0 0 0 / 0.45);
   --glass: rgb(var(--ink) / 0.055);
   --glass-hi: rgb(var(--ink) / 0.09);
   --edge: rgb(var(--ink) / 0.14);
@@ -1386,7 +1387,7 @@ body { isolation: isolate; }
   border-radius: var(--radius);
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 20px 50px -20px rgb(0 0 0 / 0.6);
+  box-shadow: var(--glass-shadow);
 }
 
 /* ---------- Headings ---------- */
@@ -1690,7 +1691,7 @@ body { isolation: isolate; }
   right: -60px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--glow), transparent 68%);
-  opacity: 0.75;
+  opacity: 0.4;
   transition: opacity 0.3s, transform 0.3s;
 }
 
@@ -1700,7 +1701,7 @@ body { isolation: isolate; }
 .stat-card:nth-child(4) { --glow: #ff8ad8; }
 
 .stat-card:hover { transform: translateY(-3px); border-color: var(--edge-hi); }
-.stat-card:hover::after { opacity: 1; transform: scale(1.15); }
+.stat-card:hover::after { opacity: 0.6; transform: scale(1.15); }
 
 .stat-card strong {
   position: relative;
@@ -1708,7 +1709,7 @@ body { isolation: isolate; }
   font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  text-shadow: 0 0 24px var(--glow);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4349,6 +4350,7 @@ html[data-theme="light"] {
   --cool-text: #15803d;
   --chart-axis-right: #0369a1;
   --code-bg: rgb(40 18 70 / 0.06);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 10px 28px -18px rgb(40 18 70 / 0.22);
   --glass: rgb(255 255 255 / 0.62);
   --glass-hi: rgb(255 255 255 / 0.88);
   --edge: rgb(40 18 70 / 0.13);
@@ -4362,6 +4364,11 @@ html[data-theme="light"] {
 
 html[data-theme="light"] .aurora i { opacity: 0.16; }
 html[data-theme="light"] .aurora i:nth-child(3) { opacity: 0.12; }
+/* Light: softer stat-card glows */
+html[data-theme="light"] .stat-card::after { opacity: 0.28; }
+html[data-theme="light"] .stat-card:hover::after { opacity: 0.4; }
+html[data-theme="light"] .stat-card strong { text-shadow: none; }
+
 html[data-theme="light"] .brand-logo,
 html[data-theme="light"] .footer-logo { filter: none; }
 
