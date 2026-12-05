@@ -79,6 +79,45 @@ function handle_social_card(string $slug): void
     readfile($file);
 }
 
+/** Describes the social share card for the standalone Mempool Fee Visualizer page. */
+function mempool_social_card_spec(): array
+{
+    return [
+        'section' => 'Tools',
+        'label' => 'Live Data',
+        'title' => 'Mempool Fee Visualizer',
+        'tags' => ['mempool', 'fees', 'bitcoin', 'lightning'],
+        'path' => '/mempool',
+    ];
+}
+
+/** Absolute og:image URL for /mempool; the hash busts crawler caches when the card changes. */
+function mempool_social_card_url(): string
+{
+    $siteUrl = rtrim((string) app_config('site_url'), '/');
+    return $siteUrl . '/social/mempool.jpg?v=' . social_card_hash(mempool_social_card_spec());
+}
+
+/** Serves /social/mempool.jpg, falling back to the generic preview if GD fails. */
+function handle_mempool_social_card(): void
+{
+    ob_start();
+    try {
+        $file = social_card_file(mempool_social_card_spec(), 'mempool');
+    } catch (Throwable $exception) {
+        ob_end_clean();
+        error_log('social card failed for mempool: ' . $exception->getMessage());
+        header('Location: ' . SOCIAL_CARD_FALLBACK, true, 302);
+        return;
+    }
+    ob_end_clean();
+
+    header('Content-Type: image/jpeg');
+    header('Content-Length: ' . filesize($file));
+    header('Cache-Control: public, max-age=86400');
+    readfile($file);
+}
+
 /** Returns the cached card path for $spec, rendering it first if needed. */
 function social_card_file(array $spec, string $name): string
 {

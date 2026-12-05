@@ -24,6 +24,11 @@ try {
         exit;
     }
 
+    if ($path === '/social/mempool.jpg') {
+        handle_mempool_social_card();
+        exit;
+    }
+
     if ($path === '/signal') {
         handle_signal_redirect();
         exit;

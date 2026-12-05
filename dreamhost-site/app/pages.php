@@ -28,6 +28,12 @@ function route_page(string $path): array
             'Interactive Lightning Network tools and a curated directory of resources for node operators.',
             render_tools_page(),
         ],
+        $path === '/mempool' || $path === '/tools/mempool' => [
+            'Mempool Fee Visualizer',
+            'Real-time Bitcoin mempool fee pressure gauge, historical benchmarks, dual-axis fee & backlog trends across 2H, 24H, 3D, 1W, 1M, 3M, and 1Y.',
+            render_mempool_page(),
+            ['image' => mempool_social_card_url(), 'type' => 'website'],
+        ],
         $path === '/donate' => [
             'Donate',
             'Support the Nodestrich community with a Lightning donation.',
@@ -173,6 +179,8 @@ function render_home_page(): string
       <img src="<?= asset('web-app-manifest-512x512.png') ?>" alt="" class="logomark">
     </div>
   </div>
+
+  <?= render_mempool_home_strip() ?>
 
   <div class="section-heading">
     <h2>Community stats</h2>
@@ -490,6 +498,7 @@ function render_tools_page(): string
   <section class="subsection">
     <h2>Interactive Tools</h2>
     <div class="tool-stack">
+      <?= render_mempool_tools_card() ?>
       <?= render_bolt11_tool() ?>
       <?= render_converter_tool() ?>
       <?= render_channel_calculator_tool() ?>
@@ -524,6 +533,427 @@ function render_tools_page(): string
     </div>
   </section>
 </section>
+<?php
+    return (string) ob_get_clean();
+}
+
+function render_mempool_home_strip(): string
+{
+    ob_start();
+    ?>
+<a class="mempool-home-strip" href="/mempool" data-mempool-slim aria-label="Live Bitcoin mempool fees — open full fee visualizer">
+  <div class="mempool-slim-brand">
+    <svg class="mempool-slim-arc" viewBox="0 0 220 124" aria-hidden="true">
+      <path d="M 22 106 A 88 88 0 0 1 37.7 55.8" fill="none" stroke="#16c784" stroke-width="20" stroke-linecap="butt"/>
+      <path d="M 39.9 52.8 A 88 88 0 0 1 81.1 22.9" fill="none" stroke="#93d900" stroke-width="20" stroke-linecap="butt"/>
+      <path d="M 84.6 21.8 A 88 88 0 0 1 135.4 21.8" fill="none" stroke="#f3d42f" stroke-width="20" stroke-linecap="butt"/>
+      <path d="M 138.9 22.9 A 88 88 0 0 1 180.1 52.8" fill="none" stroke="#ea8c00" stroke-width="20" stroke-linecap="butt"/>
+      <path d="M 182.3 55.8 A 88 88 0 0 1 198 106" fill="none" stroke="#ea3943" stroke-width="20" stroke-linecap="butt"/>
+      <circle cx="110" cy="18" r="11" fill="#ffffff" stroke="#090412" stroke-width="4" data-mp-gauge-dot/>
+    </svg>
+    <div class="mempool-slim-title">
+      <span class="mempool-slim-kicker"><span class="mempool-slim-live-dot" aria-hidden="true"></span>Mempool Fees</span>
+      <span class="mempool-zone-pill" data-mp-gauge-zone>Loading…</span>
+    </div>
+  </div>
+
+  <div class="mempool-slim-metrics">
+    <div class="mempool-slim-metric">
+      <span>High</span>
+      <strong><em data-mp-fee-fastest>—</em> <small>sat/vB</small></strong>
+    </div>
+    <div class="mempool-slim-metric">
+      <span>Med</span>
+      <strong><em data-mp-fee-halfhour>—</em> <small>sat/vB</small></strong>
+    </div>
+    <div class="mempool-slim-metric">
+      <span>Low</span>
+      <strong><em data-mp-fee-hour>—</em> <small>sat/vB</small></strong>
+    </div>
+    <div class="mempool-slim-metric is-backlog">
+      <span>Backlog</span>
+      <strong data-mp-backlog>—</strong>
+    </div>
+    <div class="mempool-slim-spark-wrap" aria-hidden="true">
+      <canvas class="mempool-slim-spark" data-mp-spark width="84" height="26"></canvas>
+    </div>
+  </div>
+
+  <span class="mempool-slim-cta">Fee chart <span class="mempool-slim-arrow" aria-hidden="true">&#8594;</span></span>
+</a>
+<script defer src="<?= asset('assets/mempool.js') ?>"></script>
+<?php
+    return (string) ob_get_clean();
+}
+
+function render_mempool_tools_card(): string
+{
+    ob_start();
+    ?>
+<article class="tool-panel mempool-compact" id="mempool-fees" data-mempool-compact>
+  <div class="mempool-compact-head">
+    <div>
+      <div class="mempool-compact-title-row">
+        <h3>Mempool Fee Visualizer</h3>
+        <span class="mempool-status-pill" data-mp-status>
+          <span class="mempool-dot" aria-hidden="true"></span>
+          <span data-mp-status-text>Connecting…</span>
+        </span>
+      </div>
+      <p class="muted">Real-time Bitcoin fee pressure gauge, 24H trend, and recommended sat/vB tiers.</p>
+    </div>
+    <div class="mempool-compact-actions">
+      <a class="button primary inline mempool-btn-sm" href="/mempool">Open full visualizer &#8599;</a>
+    </div>
+  </div>
+
+  <div class="mempool-compact-body">
+    <div class="mempool-compact-gauge">
+      <div class="mempool-compact-gauge-svg-wrap">
+        <svg class="mempool-gauge-svg" viewBox="0 0 220 126" role="img" aria-label="Mempool fee pressure gauge">
+          <path d="M 22 108 A 88 88 0 0 1 37.7 57.8" fill="none" stroke="#16c784" stroke-width="15" stroke-linecap="butt"/>
+          <path d="M 39.9 54.8 A 88 88 0 0 1 81.1 24.9" fill="none" stroke="#93d900" stroke-width="15" stroke-linecap="butt"/>
+          <path d="M 84.6 23.8 A 88 88 0 0 1 135.4 23.8" fill="none" stroke="#f3d42f" stroke-width="15" stroke-linecap="butt"/>
+          <path d="M 138.9 24.9 A 88 88 0 0 1 180.1 54.8" fill="none" stroke="#ea8c00" stroke-width="15" stroke-linecap="butt"/>
+          <path d="M 182.3 57.8 A 88 88 0 0 1 198 108" fill="none" stroke="#ea3943" stroke-width="15" stroke-linecap="butt"/>
+          <circle cx="110" cy="20" r="8.5" fill="#ffffff" stroke="#090412" stroke-width="3" data-mp-gauge-dot/>
+        </svg>
+        <div class="mempool-compact-gauge-val">
+          <strong data-mp-gauge-val>—</strong>
+          <span>sat/vB</span>
+        </div>
+      </div>
+      <span class="mempool-zone-pill" data-mp-gauge-zone>—</span>
+    </div>
+
+    <div class="mempool-compact-metrics">
+      <div class="mempool-compact-tiers">
+        <div class="mempool-mini-tier is-high">
+          <span>High ~10m</span>
+          <strong><em data-mp-fee-fastest>—</em> <small>sat/vB</small></strong>
+        </div>
+        <div class="mempool-mini-tier is-med">
+          <span>Med ~30m</span>
+          <strong><em data-mp-fee-halfhour>—</em> <small>sat/vB</small></strong>
+        </div>
+        <div class="mempool-mini-tier is-low">
+          <span>Low ~60m</span>
+          <strong><em data-mp-fee-hour>—</em> <small>sat/vB</small></strong>
+        </div>
+        <div class="mempool-mini-tier is-econ">
+          <span>Economy</span>
+          <strong><em data-mp-fee-economy>—</em> <small>sat/vB</small></strong>
+        </div>
+      </div>
+      <div class="mempool-compact-meta muted small">
+        <span>Backlog: <strong data-mp-backlog>—</strong></span>
+        <span>24H Min/Max: <strong data-mp-24h-range>—</strong></span>
+        <span>Tip: <strong data-mp-tip-height>—</strong></span>
+      </div>
+    </div>
+
+    <a class="mempool-compact-spark" href="/mempool" aria-label="Expand to full Mempool Fee Visualizer">
+      <div class="mempool-compact-spark-head">
+        <span>24H Fee Trend</span>
+        <strong data-mp-24h-delta>—</strong>
+      </div>
+      <canvas class="mempool-spark-canvas" data-mp-spark></canvas>
+    </a>
+  </div>
+</article>
+<script defer src="<?= asset('assets/mempool.js') ?>"></script>
+<?php
+    return (string) ob_get_clean();
+}
+
+function render_mempool_page(): string
+{
+    ob_start();
+    ?>
+<section class="container page-section">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/tools">Tools</a>
+    <span>/</span>
+    <span>Mempool Fee Visualizer</span>
+  </nav>
+  <h1>Mempool Fee Visualizer</h1>
+  <p class="lede">
+    Real-time Bitcoin mempool fee pressure gauge, historical benchmarks, dual-axis fee &amp; backlog trends
+    (2H, 24H, 3D, 1W, 1M, 3M, 1Y), projected blocks, and multi-feed estimator cross-checks.
+  </p>
+  <?= render_mempool_visualizer_tool(true) ?>
+</section>
+<?php
+    return (string) ob_get_clean();
+}
+
+function render_mempool_visualizer_tool(bool $standalone = false): string
+{
+    ob_start();
+    ?>
+<article class="tool-panel mempool-panel" id="mempool-fees" data-mempool-visualizer>
+  <header class="mempool-header">
+    <div class="mempool-heading">
+      <?php if (!$standalone): ?>
+        <h3>Mempool Fee Index &amp; Live Visualizer</h3>
+        <p class="muted">Real-time Bitcoin fee pressure gauge, historical fee benchmarks, and dual-axis fee &amp; backlog trends powered by Mempool.space &amp; Blockstream Esplora.</p>
+      <?php else: ?>
+        <h2 class="mempool-subhead">Bitcoin Mempool Fee Index</h2>
+        <p class="muted">Streams live ticks over WebSocket with automatic REST fallback.</p>
+      <?php endif; ?>
+    </div>
+    <div class="mempool-header-actions">
+      <span class="mempool-status-pill" data-mp-status>
+        <span class="mempool-dot" aria-hidden="true"></span>
+        <span data-mp-status-text>Connecting…</span>
+      </span>
+      <span class="mempool-updated muted small" data-mp-updated>—</span>
+      <button type="button" class="button secondary mempool-btn-sm" data-mp-refresh title="Refresh all feeds">Refresh</button>
+      <?php if (!$standalone): ?>
+        <a class="button secondary inline mempool-btn-sm" href="/mempool">Full view</a>
+      <?php endif; ?>
+    </div>
+  </header>
+
+  <div class="notice error" data-mp-error hidden></div>
+
+  <div class="mempool-cmc-grid">
+    <aside class="mempool-sidebar" aria-label="Fee pressure gauge and historical benchmarks">
+      <div class="mempool-side-card mempool-gauge-card">
+        <div class="mempool-side-title">
+          <h4>Mempool Fee Pressure</h4>
+          <span class="mempool-zone-pill" data-mp-gauge-zone>—</span>
+        </div>
+        <div class="mempool-gauge-wrap">
+          <svg class="mempool-gauge-svg" viewBox="0 0 220 126" role="img" aria-label="Mempool fee pressure gauge" data-mp-gauge-svg>
+            <!-- 5 color-coded arc segments: Ultra Low, Low, Moderate, Elevated, Congested -->
+            <path d="M 22 108 A 88 88 0 0 1 37.7 57.8" fill="none" stroke="#16c784" stroke-width="14" stroke-linecap="butt"/>
+            <path d="M 39.9 54.8 A 88 88 0 0 1 81.1 24.9" fill="none" stroke="#93d900" stroke-width="14" stroke-linecap="butt"/>
+            <path d="M 84.6 23.8 A 88 88 0 0 1 135.4 23.8" fill="none" stroke="#f3d42f" stroke-width="14" stroke-linecap="butt"/>
+            <path d="M 138.9 24.9 A 88 88 0 0 1 180.1 54.8" fill="none" stroke="#ea8c00" stroke-width="14" stroke-linecap="butt"/>
+            <path d="M 182.3 57.8 A 88 88 0 0 1 198 108" fill="none" stroke="#ea3943" stroke-width="14" stroke-linecap="butt"/>
+            <circle cx="110" cy="20" r="8" fill="#ffffff" stroke="#090412" stroke-width="3" data-mp-gauge-dot/>
+          </svg>
+          <div class="mempool-gauge-readout">
+            <strong data-mp-gauge-val>—</strong>
+            <span>sat/vB · Next Block</span>
+          </div>
+        </div>
+        <p class="mempool-gauge-hint muted small" data-mp-gauge-hint>Loading live mempool pressure…</p>
+      </div>
+
+      <div class="mempool-side-card">
+        <h4>Historical Values</h4>
+        <div class="mempool-bench-list">
+          <div class="mempool-bench-row">
+            <span>2 Hours Ago</span>
+            <span class="mempool-zone-pill" data-mp-hist-2h>—</span>
+          </div>
+          <div class="mempool-bench-row">
+            <span>Yesterday</span>
+            <span class="mempool-zone-pill" data-mp-hist-24h>—</span>
+          </div>
+          <div class="mempool-bench-row">
+            <span>Last Week</span>
+            <span class="mempool-zone-pill" data-mp-hist-1w>—</span>
+          </div>
+          <div class="mempool-bench-row">
+            <span>Last Month</span>
+            <span class="mempool-zone-pill" data-mp-hist-1m>—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mempool-side-card">
+        <h4>Yearly High &amp; Low</h4>
+        <div class="mempool-bench-list">
+          <div class="mempool-bench-row">
+            <div>
+              <strong>Yearly High</strong>
+              <small data-mp-yr-high-date>—</small>
+            </div>
+            <span class="mempool-zone-pill" data-mp-yr-high>—</span>
+          </div>
+          <div class="mempool-bench-row">
+            <div>
+              <strong>Yearly Low</strong>
+              <small data-mp-yr-low-date>—</small>
+            </div>
+            <span class="mempool-zone-pill" data-mp-yr-low>—</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="mempool-chart-card" aria-label="Fee trend chart over time">
+      <div class="mempool-chart-top">
+        <div>
+          <h4>Mempool Fee &amp; Backlog Chart</h4>
+          <p class="muted small" data-mp-chart-subtitle>Color-graded fee pressure (left) overlaid with mempool backlog (right) &amp; tx inflow volume</p>
+        </div>
+        <div class="mempool-chart-controls-right">
+          <div class="mempool-period-tabs" role="tablist" aria-label="Time period">
+            <button type="button" class="mempool-tab" data-mp-period="2h" role="tab" aria-selected="false">2H</button>
+            <button type="button" class="mempool-tab is-active" data-mp-period="24h" role="tab" aria-selected="true">24H</button>
+            <button type="button" class="mempool-tab" data-mp-period="3d" role="tab" aria-selected="false">3D</button>
+            <button type="button" class="mempool-tab" data-mp-period="1w" role="tab" aria-selected="false">1W</button>
+            <button type="button" class="mempool-tab" data-mp-period="1m" role="tab" aria-selected="false">1M</button>
+            <button type="button" class="mempool-tab" data-mp-period="3m" role="tab" aria-selected="false">3M</button>
+            <button type="button" class="mempool-tab" data-mp-period="1y" role="tab" aria-selected="false">1Y</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mempool-chart-subbar">
+        <div class="mempool-mode-tabs" role="tablist" aria-label="Chart mode">
+          <button type="button" class="mempool-tab is-active" data-mp-mode="fees" role="tab" aria-selected="true">Fee &amp; Backlog</button>
+          <button type="button" class="mempool-tab" data-mp-mode="depth" role="tab" aria-selected="false">Mempool Depth</button>
+          <button type="button" class="mempool-tab" data-mp-mode="blocks" role="tab" aria-selected="false">Confirmed Blocks</button>
+        </div>
+
+        <div class="mempool-scale-toggle" role="group" aria-label="Y-axis scale">
+          <button type="button" class="mempool-chip is-active" data-mp-scale="linear">Linear</button>
+          <button type="button" class="mempool-chip" data-mp-scale="log">Log</button>
+        </div>
+      </div>
+
+      <div class="mempool-legend" data-mp-legend></div>
+
+      <div class="mempool-chart-wrap" data-mp-chart-wrap>
+        <canvas class="mempool-canvas" data-mp-canvas aria-label="Bitcoin mempool fee chart over time"></canvas>
+        <div class="mempool-chart-loading" data-mp-chart-loading hidden>Loading historical feed…</div>
+        <div class="mempool-tooltip" data-mp-tooltip hidden></div>
+      </div>
+
+      <div class="mempool-chart-summary" data-mp-chart-summary>
+        <div><span>Latest</span><strong data-mp-sum-latest>—</strong></div>
+        <div><span>Period Avg</span><strong data-mp-sum-avg>—</strong></div>
+        <div><span>Period Min / Max</span><strong data-mp-sum-minmax>—</strong></div>
+        <div><span>Period Change</span><strong data-mp-sum-delta>—</strong></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="mempool-telemetry" data-mp-telemetry>
+    <div class="mempool-stat">
+      <span>Unconfirmed Txs</span>
+      <strong data-mp-tx-count>—</strong>
+      <small data-mp-backlog>—</small>
+    </div>
+    <div class="mempool-stat">
+      <span>Inflow vs Block Cap</span>
+      <strong data-mp-inflow>—</strong>
+      <small data-mp-flow-state>1,667 vB/s cap</small>
+    </div>
+    <div class="mempool-stat">
+      <span>Difficulty Retarget</span>
+      <strong data-mp-da-change>—</strong>
+      <small data-mp-da-meta>—</small>
+    </div>
+    <div class="mempool-stat">
+      <span>BTC / USD</span>
+      <strong data-mp-btc-price>—</strong>
+      <small data-mp-tip-height>Tip: —</small>
+    </div>
+  </div>
+
+  <section class="mempool-section" aria-label="Recommended fees and transaction cost estimator">
+    <div class="mempool-section-bar">
+      <h4>Recommended Fee Tiers</h4>
+      <div class="mempool-tx-presets" role="group" aria-label="Transaction size presets">
+        <button type="button" class="mempool-chip is-active" data-mp-vbytes="141">SegWit 141 vB</button>
+        <button type="button" class="mempool-chip" data-mp-vbytes="111">Taproot 111 vB</button>
+        <button type="button" class="mempool-chip" data-mp-vbytes="154">LN Open 154 vB</button>
+        <button type="button" class="mempool-chip" data-mp-vbytes="138">LN Close 138 vB</button>
+        <button type="button" class="mempool-chip" data-mp-vbytes="310">Force Close 310 vB</button>
+        <label class="mempool-custom-vb">
+          <span class="sr-only">Custom transaction size in vBytes</span>
+          <input type="number" min="50" max="100000" step="1" value="141" data-mp-custom-vb aria-label="Custom vBytes">
+          <span>vB</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="mempool-fee-grid" data-mp-fee-grid>
+      <button type="button" class="mempool-fee-card is-high" data-mp-fee-card="fastest">
+        <div class="mempool-fee-top">
+          <span class="mempool-fee-label">High Priority</span>
+          <span class="mempool-fee-eta">~10 min</span>
+        </div>
+        <div class="mempool-fee-rate"><strong data-mp-fee-fastest>—</strong> <span>sat/vB</span></div>
+        <div class="mempool-fee-cost" data-mp-cost-fastest>—</div>
+      </button>
+      <button type="button" class="mempool-fee-card is-med" data-mp-fee-card="halfHour">
+        <div class="mempool-fee-top">
+          <span class="mempool-fee-label">Medium Priority</span>
+          <span class="mempool-fee-eta">~30 min</span>
+        </div>
+        <div class="mempool-fee-rate"><strong data-mp-fee-halfhour>—</strong> <span>sat/vB</span></div>
+        <div class="mempool-fee-cost" data-mp-cost-halfhour>—</div>
+      </button>
+      <button type="button" class="mempool-fee-card is-low" data-mp-fee-card="hour">
+        <div class="mempool-fee-top">
+          <span class="mempool-fee-label">Low Priority</span>
+          <span class="mempool-fee-eta">~60 min</span>
+        </div>
+        <div class="mempool-fee-rate"><strong data-mp-fee-hour>—</strong> <span>sat/vB</span></div>
+        <div class="mempool-fee-cost" data-mp-cost-hour>—</div>
+      </button>
+      <button type="button" class="mempool-fee-card is-econ" data-mp-fee-card="economy">
+        <div class="mempool-fee-top">
+          <span class="mempool-fee-label">Economy / Floor</span>
+          <span class="mempool-fee-eta" data-mp-fee-min>min —</span>
+        </div>
+        <div class="mempool-fee-rate"><strong data-mp-fee-economy>—</strong> <span>sat/vB</span></div>
+        <div class="mempool-fee-cost" data-mp-cost-economy>—</div>
+      </button>
+    </div>
+  </section>
+
+  <section class="mempool-section" aria-label="Projected mempool blocks and confirmed blocks">
+    <div class="mempool-section-bar">
+      <div>
+        <h4>Mempool Queue &amp; Recent Blocks</h4>
+        <span class="muted small">Auto-advances live as blocks are mined &middot; Click any block to inspect</span>
+      </div>
+      <div class="mempool-block-legend" aria-label="Block fee color key">
+        <span><i style="background:#16c784"></i>&lt;2</span>
+        <span><i style="background:#93d900"></i>2&ndash;8</span>
+        <span><i style="background:#f3d42f"></i>8&ndash;20</span>
+        <span><i style="background:#ea8c00"></i>20&ndash;50</span>
+        <span><i style="background:#ea3943"></i>50+ sat/vB</span>
+      </div>
+    </div>
+
+    <div class="mempool-chain-layout">
+      <div class="mempool-chain-group">
+        <div class="mempool-chain-label mempool-chain-label-right">Upcoming Projected Blocks &rarr;</div>
+        <div class="mempool-blocks-strip is-projected-strip" data-mp-projected-blocks></div>
+      </div>
+      <div class="mempool-chain-divider" data-mp-tip-divider aria-hidden="true"></div>
+      <div class="mempool-chain-group">
+        <div class="mempool-chain-label">Recently Confirmed Blocks</div>
+        <div class="mempool-blocks-strip is-confirmed-strip" data-mp-confirmed-blocks></div>
+      </div>
+    </div>
+
+    <div class="mempool-block-inspector" data-mp-block-inspector hidden></div>
+  </section>
+
+  <section class="mempool-section" aria-label="Multi-feed fee estimator comparison">
+    <div class="mempool-section-bar">
+      <h4>Multi-Feed Cross-Check</h4>
+      <span class="muted small">Mempool.space projected mempool vs Blockstream Esplora (Bitcoin Core <code>estimatesmartfee</code>)</span>
+    </div>
+    <div class="mempool-compare-grid" data-mp-compare></div>
+  </section>
+
+  <footer class="mempool-footer muted small">
+    <span>Live feeds: <a href="https://mempool.space/docs/api" target="_blank" rel="noopener noreferrer">Mempool.space API &amp; WebSocket</a> &middot; <a href="https://github.com/Blockstream/esplora/blob/master/API.md" target="_blank" rel="noopener noreferrer">Blockstream Esplora API</a></span>
+    <span data-mp-feed-note>Click any fee tier card to copy rate</span>
+  </footer>
+</article>
+<script defer src="<?= asset('assets/mempool.js') ?>"></script>
 <?php
     return (string) ob_get_clean();
 }

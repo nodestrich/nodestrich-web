@@ -208,66 +208,79 @@
     const panel = document.querySelector('[data-nostr-latest]');
     if (!panel) return;
 
-    let cancelled = false;
-    let relayIndex = 0;
+    // Read relays plus the account's NIP-65 write (outbox) relays; any extra
+    // write relays found in a kind 10002 list are queried as they arrive.
+    const seedRelays = [...RELAYS, 'wss://relay.ditto.pub', 'wss://relay.snort.social', 'wss://offchain.pub', 'wss://purplepag.es'];
+    const queried = new Set();
+    let pending = 0;
     let latest = null;
+    let finished = false;
 
-    function tryRelay() {
-      if (cancelled) return;
-      if (relayIndex >= RELAYS.length) {
-        if (!latest) panel.remove();
-        return;
-      }
+    const normalize = (url) => url.trim().replace(/\/+$/, '').toLowerCase();
 
-      const relay = RELAYS[relayIndex++];
+    function settle() {
+      if (finished || pending > 0) return;
+      finished = true;
+      if (!latest) panel.remove();
+    }
+
+    function queryRelay(url) {
+      const key = normalize(url);
+      if (finished || queried.has(key) || !/^wss:\/\//.test(key)) return;
+      queried.add(key);
+      pending++;
+
       let ws;
-      let timeout;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timeout);
+        try { ws && ws.close(); } catch {}
+        pending--;
+        settle();
+      };
+      const timeout = setTimeout(finish, 5000);
 
       try {
-        ws = new WebSocket(relay);
+        ws = new WebSocket(key);
       } catch {
-        tryRelay();
+        finish();
         return;
       }
 
-      timeout = setTimeout(() => {
-        try { ws.close(); } catch {}
-        tryRelay();
-      }, 5000);
-
       ws.onopen = () => {
-        ws.send(JSON.stringify(['REQ', 'nodestrich-latest', {
-          kinds: [1],
-          authors: [NODESTRICH_PUBKEY_HEX],
-          limit: 20,
-        }]));
+        ws.send(JSON.stringify(['REQ', 'nodestrich-latest',
+          { kinds: [1], authors: [NODESTRICH_PUBKEY_HEX], limit: 20 },
+          { kinds: [10002], authors: [NODESTRICH_PUBKEY_HEX], limit: 1 },
+        ]));
       };
 
       ws.onmessage = (message) => {
         try {
           const data = JSON.parse(message.data);
-          if (data[0] === 'EVENT' && data[2] && isTopLevelPost(data[2])) {
-            if (!latest || data[2].created_at > latest.created_at) latest = data[2];
+          const event = data[2];
+          if (data[0] === 'EVENT' && event && event.pubkey === NODESTRICH_PUBKEY_HEX) {
+            if (event.kind === 10002) {
+              (event.tags || [])
+                .filter((tag) => tag[0] === 'r' && tag[1] && tag[2] !== 'read')
+                .forEach((tag) => queryRelay(tag[1]));
+            } else if (event.kind === 1 && isTopLevelPost(event)) {
+              if (!latest || event.created_at > latest.created_at) {
+                latest = event;
+                renderNostrPost(panel, latest);
+              }
+            }
           }
-
-          if (data[0] === 'EOSE') {
-            clearTimeout(timeout);
-            try { ws.close(); } catch {}
-            if (latest) renderNostrPost(panel, latest);
-            else panel.remove();
-          }
+          if (data[0] === 'EOSE') finish();
         } catch {}
       };
 
-      ws.onerror = () => {
-        clearTimeout(timeout);
-        try { ws.close(); } catch {}
-        tryRelay();
-      };
+      ws.onerror = finish;
+      ws.onclose = finish;
     }
 
-    tryRelay();
-    window.addEventListener('beforeunload', () => { cancelled = true; });
+    seedRelays.forEach(queryRelay);
   }
 
   function isTopLevelPost(event) {
@@ -281,27 +294,122 @@
       year: 'numeric',
     });
     const noteId = encodeBech32('note', convertBits(hexToBytes(note.id), 8, 5, true));
-    const content = renderPostContent(note.content || '');
+    const { html, pubkeys } = renderPostContent(note.content || '');
 
     panel.innerHTML = `
       <div class="card-heading">
         <h2>Latest from Nodestrich</h2>
         <span class="muted small">${escapeHtml(date)}</span>
       </div>
-      <div class="post-content">${content}</div>
+      <div class="post-content">${html}</div>
       <p><a href="https://jumble.social/${escapeAttr(noteId)}" target="_blank" rel="noopener noreferrer">View full post on Jumble</a></p>
     `;
+
+    if (pubkeys.length) resolveNostrProfiles(panel, pubkeys);
+  }
+
+  function decodeNostrPubkey(entity) {
+    try {
+      const { hrp, data } = decodeBech32(entity);
+      const bytes = wordsToBytes(data);
+      if (hrp === 'npub' && bytes.length === 32) return bytesToHex(bytes);
+      if (hrp === 'nprofile') {
+        for (let i = 0; i + 2 <= bytes.length;) {
+          const type = bytes[i];
+          const len = bytes[i + 1];
+          if (type === 0 && len === 32 && i + 2 + len <= bytes.length) {
+            return bytesToHex(bytes.slice(i + 2, i + 2 + len));
+          }
+          i += 2 + len;
+        }
+      }
+    } catch {}
+    return null;
   }
 
   function renderPostContent(content) {
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    return escapeHtml(content).replace(urlRegex, (url) => {
-      const cleanUrl = url.replace(/[).,;:!?]+$/, '');
-      if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(cleanUrl)) {
-        return `<img src="${escapeAttr(cleanUrl)}" alt="" loading="lazy">`;
+    const pubkeys = new Set();
+    const tokenRegex = /(https?:\/\/[^\s]+|nostr:(?:npub|nprofile|note|nevent|naddr)1[023456789acdefghjklmnpqrstuvwxyz]+)/gi;
+
+    const html = escapeHtml(content).replace(tokenRegex, (match) => {
+      if (match.toLowerCase().startsWith('nostr:')) {
+        const entity = match.slice(6);
+        const lower = entity.toLowerCase();
+        const isProfile = lower.startsWith('npub1') || lower.startsWith('nprofile1');
+        const pubkey = isProfile ? decodeNostrPubkey(lower) : null;
+        if (pubkey) pubkeys.add(pubkey);
+        const label = `${isProfile ? '@' : ''}${entity.slice(0, 10)}…${entity.slice(-4)}`;
+        const pkAttr = pubkey ? ` data-nostr-pubkey="${escapeAttr(pubkey)}"` : '';
+        return `<a href="https://njump.me/${escapeAttr(entity)}"${pkAttr} target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
       }
-      return `<a href="${escapeAttr(cleanUrl)}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>`;
+
+      const trailingMatch = match.match(/[).,;:!?]+$/);
+      const trailing = trailingMatch ? trailingMatch[0] : '';
+      const cleanUrl = trailing ? match.slice(0, -trailing.length) : match;
+      if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(cleanUrl)) {
+        return `<img src="${escapeAttr(cleanUrl)}" alt="" loading="lazy">${trailing}`;
+      }
+      return `<a href="${escapeAttr(cleanUrl)}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>${trailing}`;
     });
+
+    return { html, pubkeys: Array.from(pubkeys) };
+  }
+
+  function resolveNostrProfiles(panel, pubkeys) {
+    const remaining = new Set(pubkeys);
+    let relayIndex = 0;
+
+    function nextRelay() {
+      if (!remaining.size || relayIndex >= RELAYS.length) return;
+      const relay = RELAYS[relayIndex++];
+      let ws;
+      let timeout;
+
+      try {
+        ws = new WebSocket(relay);
+      } catch {
+        nextRelay();
+        return;
+      }
+
+      const finish = () => {
+        clearTimeout(timeout);
+        try { ws.close(); } catch {}
+        if (remaining.size) nextRelay();
+      };
+
+      timeout = setTimeout(finish, 4000);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify(['REQ', 'nodestrich-profiles', {
+          kinds: [0],
+          authors: Array.from(remaining),
+        }]));
+      };
+
+      ws.onmessage = (message) => {
+        try {
+          const data = JSON.parse(message.data);
+          if (data[0] === 'EVENT' && data[2] && data[2].kind === 0 && remaining.has(data[2].pubkey)) {
+            const meta = JSON.parse(data[2].content || '{}');
+            const name = (meta.display_name || meta.displayName || meta.name || '').trim();
+            if (name) {
+              panel.querySelectorAll(`a[data-nostr-pubkey="${data[2].pubkey}"]`).forEach((link) => {
+                link.textContent = `@${name}`;
+              });
+              remaining.delete(data[2].pubkey);
+              if (!remaining.size) finish();
+            }
+          } else if (data[0] === 'EOSE') {
+            finish();
+          }
+        } catch {}
+      };
+
+      ws.onerror = finish;
+    }
+
+    nextRelay();
   }
 
   function setupBolt11Tool() {
