@@ -42,5 +42,23 @@ function handle_api(string $path): void
         return;
     }
 
+    if ($path === '/api/mempool') {
+        $type = trim((string) ($_GET['type'] ?? 'live'));
+        try {
+            if ($type === 'history') {
+                $period = trim((string) ($_GET['period'] ?? '24h'));
+                send_json(get_mempool_history($period));
+                return;
+            }
+
+            send_json(get_mempool_live());
+        } catch (InvalidArgumentException $exception) {
+            send_json(['error' => $exception->getMessage()], 400);
+        } catch (Throwable $exception) {
+            send_json(['error' => 'Failed to fetch mempool data'], 502);
+        }
+        return;
+    }
+
     send_json(['error' => 'Not found'], 404);
 }

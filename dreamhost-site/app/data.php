@@ -428,3 +428,164 @@ function get_btc_price(): array
     write_json_cache('btc-price.json', $result);
     return $result;
 }
+
+function get_mempool_live(): array
+{
+    $cached = read_json_cache('mempool-live.json', 20);
+    if (is_array($cached)) {
+        return $cached;
+    }
+
+    $fetchOptional = static function (string $url, int $timeout = 8): ?array {
+        try {
+            return http_json($url, ['timeout' => $timeout]);
+        } catch (Throwable) {
+            return null;
+        }
+    };
+
+    $fees = $fetchOptional('https://mempool.space/api/v1/fees/precise')
+        ?? $fetchOptional('https://mempool.space/api/v1/fees/recommended');
+    $mempoolBlocks = $fetchOptional('https://mempool.space/api/v1/fees/mempool-blocks') ?? [];
+    $mempool = $fetchOptional('https://mempool.space/api/mempool');
+    $rawBlocks = $fetchOptional('https://mempool.space/api/v1/blocks') ?? [];
+    $difficulty = $fetchOptional('https://mempool.space/api/v1/difficulty-adjustment');
+    $prices = $fetchOptional('https://mempool.space/api/v1/prices');
+    $blockstreamFees = $fetchOptional('https://blockstream.info/api/fee-estimates', 6);
+
+    if (!is_array($fees) && !is_array($mempool)) {
+        throw new RuntimeException('Failed to fetch live mempool data.');
+    }
+
+    $blocks = [];
+    foreach (array_slice($rawBlocks, 0, 8) as $block) {
+        if (!is_array($block)) {
+            continue;
+        }
+        $extras = is_array($block['extras'] ?? null) ? $block['extras'] : [];
+        $pool = is_array($extras['pool'] ?? null) ? $extras['pool'] : [];
+        $blocks[] = [
+            'id' => (string) ($block['id'] ?? ''),
+            'height' => (int) ($block['height'] ?? 0),
+            'timestamp' => (int) ($block['timestamp'] ?? 0),
+            'tx_count' => (int) ($block['tx_count'] ?? 0),
+            'size' => (int) ($block['size'] ?? 0),
+            'weight' => (int) ($block['weight'] ?? 0),
+            'medianFee' => isset($extras['medianFee']) ? (float) $extras['medianFee'] : null,
+            'totalFees' => isset($extras['totalFees']) ? (int) $extras['totalFees'] : null,
+            'feeRange' => is_array($extras['feeRange'] ?? null) ? $extras['feeRange'] : [],
+            'pool' => (string) ($pool['name'] ?? 'Unknown'),
+        ];
+    }
+
+    $result = [
+        'fetchedAt' => time(),
+        'fees' => $fees,
+        'mempoolBlocks' => array_slice($mempoolBlocks, 0, 8),
+        'mempool' => is_array($mempool) ? [
+            'count' => (int) ($mempool['count'] ?? 0),
+            'vsize' => (int) ($mempool['vsize'] ?? 0),
+            'total_fee' => (int) ($mempool['total_fee'] ?? 0),
+        ] : null,
+        'blocks' => $blocks,
+        'difficulty' => $difficulty,
+        'prices' => $prices,
+        'blockstreamFees' => $blockstreamFees,
+    ];
+
+    write_json_cache('mempool-live.json', $result);
+    return $result;
+}
+
+function get_mempool_history(string $period): array
+{
+    $allowed = [
+        '2h' => ['stats' => '2h', 'blocks' => '24h', 'ttl' => 45, 'blockWindow' => 7200, 'statsWindow' => 0],
+        '24h' => ['stats' => '24h', 'blocks' => '24h', 'ttl' => 120, 'blockWindow' => 0, 'statsWindow' => 0],
+        '3d' => ['stats' => '1w', 'blocks' => '3d', 'ttl' => 240, 'blockWindow' => 0, 'statsWindow' => 259200],
+        '1w' => ['stats' => '1w', 'blocks' => '1w', 'ttl' => 300, 'blockWindow' => 0, 'statsWindow' => 0],
+        '1m' => ['stats' => '1m', 'blocks' => '1m', 'ttl' => 600, 'blockWindow' => 0, 'statsWindow' => 0],
+        '3m' => ['stats' => '3m', 'blocks' => '3m', 'ttl' => 900, 'blockWindow' => 0, 'statsWindow' => 0],
+        '1y' => ['stats' => '1y', 'blocks' => '1y', 'ttl' => 1800, 'blockWindow' => 0, 'statsWindow' => 0],
+    ];
+
+    if (!isset($allowed[$period])) {
+        throw new InvalidArgumentException('Unsupported period: ' . $period);
+    }
+
+    $cfg = $allowed[$period];
+    $cacheName = 'mempool-history-' . $period . '.json';
+    $cached = read_json_cache($cacheName, $cfg['ttl']);
+    if (is_array($cached)) {
+        return $cached;
+    }
+
+    $rawStats = [];
+    try {
+        $rawStats = http_json('https://mempool.space/api/v1/statistics/' . $cfg['stats'], ['timeout' => 12]);
+    } catch (Throwable) {
+        $rawStats = [];
+    }
+
+    $rawBlockFees = [];
+    try {
+        $rawBlockFees = http_json('https://mempool.space/api/v1/mining/blocks/fee-rates/' . $cfg['blocks'], ['timeout' => 12]);
+    } catch (Throwable) {
+        $rawBlockFees = [];
+    }
+
+    if ($rawStats === [] && $rawBlockFees === []) {
+        throw new RuntimeException('Failed to fetch historical mempool data.');
+    }
+
+    $now = time();
+    $stats = [];
+    foreach ($rawStats as $row) {
+        if (!is_array($row) || !isset($row['added'])) {
+            continue;
+        }
+        $added = (int) $row['added'];
+        if ($cfg['statsWindow'] > 0 && $added < ($now - $cfg['statsWindow'])) {
+            continue;
+        }
+        $stats[] = [
+            'added' => $added,
+            'count' => (float) ($row['count'] ?? 0),
+            'vbytes_per_second' => (float) ($row['vbytes_per_second'] ?? 0),
+            'min_fee' => (float) ($row['min_fee'] ?? 0),
+            'vsizes' => is_array($row['vsizes'] ?? null) ? $row['vsizes'] : [],
+        ];
+    }
+    usort($stats, static fn (array $a, array $b): int => $a['added'] <=> $b['added']);
+
+    $blockFees = [];
+    foreach ($rawBlockFees as $row) {
+        if (!is_array($row) || !isset($row['timestamp'])) {
+            continue;
+        }
+        $ts = (int) $row['timestamp'];
+        if ($cfg['blockWindow'] > 0 && $ts < ($now - $cfg['blockWindow'])) {
+            continue;
+        }
+        $blockFees[] = [
+            'avgHeight' => (int) ($row['avgHeight'] ?? 0),
+            'timestamp' => $ts,
+            'avgFee_10' => (float) ($row['avgFee_10'] ?? 0),
+            'avgFee_25' => (float) ($row['avgFee_25'] ?? 0),
+            'avgFee_50' => (float) ($row['avgFee_50'] ?? 0),
+            'avgFee_75' => (float) ($row['avgFee_75'] ?? 0),
+            'avgFee_90' => (float) ($row['avgFee_90'] ?? 0),
+        ];
+    }
+    usort($blockFees, static fn (array $a, array $b): int => $a['timestamp'] <=> $b['timestamp']);
+
+    $result = [
+        'period' => $period,
+        'fetchedAt' => $now,
+        'stats' => $stats,
+        'blockFees' => $blockFees,
+    ];
+
+    write_json_cache($cacheName, $result);
+    return $result;
+}
