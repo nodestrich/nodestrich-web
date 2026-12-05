@@ -42,6 +42,30 @@ function handle_api(string $path): void
         return;
     }
 
+    if ($path === '/api/btc-rates') {
+        try {
+            send_json(get_btc_rates());
+        } catch (Throwable $exception) {
+            send_json(['error' => 'Failed to fetch BTC rates'], 502);
+        }
+        return;
+    }
+
+    if ($path === '/api/btc-history') {
+        try {
+            $history = get_btc_price_history((string) ($_GET['currency'] ?? 'USD'));
+            if (($_GET['span'] ?? '') === 'hourly') {
+                unset($history['daily']); // the homepage strip only needs the last few days
+            }
+            send_json($history);
+        } catch (InvalidArgumentException $exception) {
+            send_json(['error' => $exception->getMessage()], 400);
+        } catch (Throwable $exception) {
+            send_json(['error' => 'Failed to fetch price history'], 502);
+        }
+        return;
+    }
+
     if ($path === '/api/mempool') {
         $type = trim((string) ($_GET['type'] ?? 'live'));
         try {

@@ -24,8 +24,8 @@ try {
         exit;
     }
 
-    if ($path === '/social/mempool.jpg') {
-        handle_mempool_social_card();
+    if (preg_match('#^/social/([a-z0-9-]+)\.jpg$#', $path, $card) === 1 && isset(tool_social_card_specs()[$card[1]])) {
+        handle_tool_social_card($card[1]);
         exit;
     }
 

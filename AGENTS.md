@@ -78,3 +78,15 @@ npm run build
 ```
 
 Do not assume `npm run build` updates the live DreamHost site.
+
+## Building Interactive Tools
+
+Follow the pattern used by the Mempool Fee Visualizer (`/mempool`) and the Bitcoin Converter (`/converter`):
+
+1. **Standalone page with its own route.** Add the route in `route_page()` in `dreamhost-site/app/pages.php` (plus a `/tools/<slug>` alias), with a breadcrumb back to Tools, an `h1`, and a lede. The full tool lives here.
+2. **Social card.** Add an entry to `tool_social_card_specs()` in `dreamhost-site/app/social-card.php` and pass `tool_social_card_url('<slug>')` as the route's `image`. The card is served from `/social/<slug>.jpg` automatically.
+3. **Simple starter widget on `/tools`.** A compact card with the core interaction only and an "Open full …" button linking to the standalone page. Share markup between the widget and the full tool through small render functions rather than duplicating it.
+4. **One script per tool.** Put the tool's JS in its own file under `dreamhost-site/assets/` and load it with `asset()` from the tool's markup. The same script should drive both the widget and the full page, enabling the extra features only when their elements are present.
+5. **Data through PHP.** Proxy third-party APIs through `/api/...` endpoints in `dreamhost-site/app/api.php` with `read_json_cache`/`write_json_cache`, so browsers don't hit rate limits and responses can be trimmed.
+6. **Optional homepage glance strip.** For a tool with a live number worth seeing at a glance, add a slim strip under the hero that reuses the `.mempool-home-strip` layout and links to the tool's page (see `render_mempool_home_strip()` and `render_converter_home_strip()`). Glance strips show values only, no inputs.
+7. **Check phones.** Verify the page at a phone width (about 390px). Avoid copy that says "left"/"right" about layout that stacks on small screens.

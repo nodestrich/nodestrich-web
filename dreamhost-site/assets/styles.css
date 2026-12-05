@@ -2936,6 +2936,20 @@ th { background: rgb(139 92 255 / 0.16); }
   text-align: right;
 }
 
+/* Points at the chain tip: right when side by side, down when stacked. */
+.mempool-chain-arrow::before {
+  content: "\2192";
+}
+
+.mempool-chain-hint {
+  display: none;
+  margin-left: 6px;
+  color: var(--dim);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .mempool-chain-divider {
   display: flex;
   align-items: center;
@@ -3694,6 +3708,24 @@ th { background: rgb(139 92 255 / 0.16); }
     text-align: left;
   }
 
+  .mempool-chain-arrow::before {
+    content: "\2193";
+  }
+
+  .mempool-chain-hint {
+    display: inline;
+  }
+
+  /* Stacked: Next Block leads on the left, so fade the right edge instead. */
+  .is-projected-strip > .mempool-block-card:first-child {
+    margin-left: 0;
+  }
+
+  .is-projected-strip {
+    -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 36px);
+    mask-image: linear-gradient(270deg, transparent 0, #000 36px);
+  }
+
   .mempool-chain-divider {
     width: auto;
     height: 8px;
@@ -3728,9 +3760,506 @@ th { background: rgb(139 92 255 / 0.16); }
   }
 
   .mempool-sidebar,
-  .mempool-telemetry,
   .mempool-fee-grid,
   .mempool-compare-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mempool-telemetry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Tabs fill the row in equal cells instead of wrapping a lone tab onto a second line. */
+  .mempool-chart-controls-right,
+  .mempool-period-tabs,
+  .mempool-mode-tabs {
+    width: 100%;
+  }
+
+  .mempool-period-tabs,
+  .mempool-mode-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .mempool-tab {
+    padding: 7px 4px;
+    text-align: center;
+  }
+
+  .mempool-mode-tabs .mempool-tab {
+    font-size: 0.74rem;
+    line-height: 1.2;
+  }
+}
+
+/* ---------- Bitcoin converter ---------- */
+.xconv {
+  display: grid;
+  gap: 18px;
+}
+
+.xconv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.xconv-price {
+  margin: 0;
+}
+
+.xconv-price strong {
+  color: var(--text);
+}
+
+.xconv-dotsep {
+  color: var(--dim);
+  margin-inline: 4px;
+}
+
+.xconv-travel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.xconv-travel[hidden] {
+  display: none;
+}
+
+.tool-panel .xconv-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tool-panel .xconv-date input {
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+  color-scheme: dark;
+}
+
+.xconv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.xconv-chip {
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--muted);
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.xconv-chip:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.xconv-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.xconv-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 8px 8px 4px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--inset);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.xconv-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgb(248 0 193 / 0.18), 0 0 24px rgb(248 0 193 / 0.3);
+}
+
+.tool-panel .xconv-field input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 6px 10px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-panel .xconv-field input:focus {
+  box-shadow: none;
+}
+
+.xconv-currency {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23f7f3ff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 14px center / 10px 7px;
+  padding: 7px 34px 7px 14px;
+  font-weight: 700;
+  transition: border-color 140ms ease;
+}
+
+.xconv-currency:hover,
+.xconv-currency:focus-within {
+  border-color: var(--accent);
+}
+
+/* The native select sits invisibly on top so the closed state shows just the code. */
+.xconv-field select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.xconv-field select option,
+.xconv-field select optgroup {
+  background: #160b26;
+}
+
+.xconv-units {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid var(--edge);
+}
+
+.xconv-units button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.xconv-units button.is-active {
+  background: linear-gradient(135deg, rgb(248 0 193 / 0.45), rgb(139 92 255 / 0.45));
+  color: #fff;
+}
+
+.xconv-copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dim);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.xconv-copy:hover,
+.xconv-copy:focus-visible {
+  color: var(--text);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.xconv-copy .xconv-icon-done,
+.xconv-copy.is-done .xconv-icon-copy {
+  display: none;
+}
+
+.xconv-copy.is-done .xconv-icon-done {
+  display: block;
+}
+
+.xconv-copy.is-done {
+  color: var(--success);
+}
+
+.xconv-swap {
+  color: var(--accent);
+  font-size: 1.4rem;
+  text-shadow: 0 0 12px rgb(248 0 193 / 0.6);
+}
+
+.xconv-compare {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgb(248 0 193 / 0.1), rgb(139 92 255 / 0.08));
+}
+
+.xconv-compare[hidden] {
+  display: none;
+}
+
+.xconv-compare-col {
+  display: grid;
+  gap: 2px;
+}
+
+.xconv-compare-col:last-child {
+  text-align: right;
+}
+
+.xconv-compare-col strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.xconv-compare-change {
+  font-size: 1.15rem;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+}
+
+.xconv .is-up { color: var(--success); }
+.xconv .is-down { color: var(--danger); }
+
+.xconv-chart-card {
+  padding: 14px 16px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--inset);
+}
+
+.xconv-chart-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.xconv-chart-top p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.xconv-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.xconv-chart {
+  position: relative;
+  height: 220px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.xconv-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.xconv-line {
+  fill: none;
+  stroke: #ff4fd8;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px rgb(255 79 216 / 0.55));
+}
+
+.xconv-area {
+  fill: url(#xconv-fill);
+}
+
+.xconv-marker {
+  stroke: var(--cyan, #00e5ff);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.xconv-marker[hidden] {
+  display: none;
+}
+
+.xconv-axis-y span {
+  position: absolute;
+  left: 4px;
+  transform: translateY(-50%);
+  font-size: 0.7rem;
+  color: var(--dim);
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+
+.xconv-axis-x {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.72rem;
+}
+
+.xconv-hover {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+  pointer-events: none;
+}
+
+.xconv-hover[hidden] {
+  display: none;
+}
+
+.xconv-dot {
+  position: absolute;
+  top: var(--dot-top, 50%);
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(255 79 216 / 0.6);
+}
+
+.xconv-tip {
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  display: grid;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgb(22 10 38 / 0.94);
+  border: 1px solid var(--edge);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.xconv-tip span {
+  color: var(--muted);
+}
+
+.xconv-hover.is-flipped .xconv-tip {
+  left: auto;
+  right: 10px;
+}
+
+.xconv-chart-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.xconv-chart-empty[hidden] {
+  display: none;
+}
+
+.xconv-hint,
+.xconv-source {
+  margin: 4px 0 0;
+}
+
+.xconv-source {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .xconv-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .xconv-swap {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .xconv-compare {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .xconv-compare-change {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: start;
+  }
+}
+
+/* ---------- Homepage Bitcoin price strip (reuses the mempool strip layout) ---------- */
+/* "~" rather than "+": each strip's script tag sits between them. */
+.mempool-home-strip:has(~ .xconv-home-strip) {
+  margin-bottom: 12px;
+}
+
+.xconv-slim-coin {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f7931a, #ffb547);
+  color: #1a0b00;
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 0 14px rgb(247 147 26 / 0.45);
+  flex: none;
+}
+
+.xconv-home-strip .is-up { color: var(--success); }
+.xconv-home-strip .is-down { color: var(--danger); }
+
+.xconv-slim-line {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.xconv-home-strip.is-down .xconv-slim-line {
+  stroke: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .xconv-home-strip .mempool-slim-metrics {
+    gap: 12px;
+  }
+
+  /* The coin and "Bitcoin Price" already say what the number is. */
+  .xconv-home-strip .mempool-slim-metric.is-price > span {
+    display: none;
   }
 }

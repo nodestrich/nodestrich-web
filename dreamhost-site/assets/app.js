@@ -12,7 +12,6 @@
     setupMemberDirectory();
     setupNostrLatestPost();
     setupBolt11Tool();
-    setupConverterTool();
     setupChannelCalculator();
   });
 
@@ -471,87 +470,6 @@
     show(container);
   }
 
-  function setupConverterTool() {
-    const tool = document.querySelector('[data-converter-tool]');
-    if (!tool) return;
-
-    const satsInput = tool.querySelector('[data-sats-input]');
-    const btcInput = tool.querySelector('[data-btc-input]');
-    const usdInput = tool.querySelector('[data-usd-input]');
-    const status = tool.querySelector('[data-price-status]');
-    let btcPrice = null;
-
-    async function fetchPrice() {
-      try {
-        const res = await fetch('/api/btc-price');
-        if (!res.ok) throw new Error('Failed to fetch price');
-        const data = await res.json();
-        btcPrice = Number(data.usd);
-        usdInput.disabled = !btcPrice;
-        status.textContent = `1 BTC = ${btcPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
-        recalcFromActive();
-      } catch {
-        status.textContent = 'Price unavailable - BTC/sats conversion still works';
-      }
-    }
-
-    function recalcFromActive() {
-      const active = document.activeElement;
-      if (active === usdInput) updateFromUsd(usdInput.value);
-      else if (active === btcInput) updateFromBtc(btcInput.value);
-      else if (active === satsInput) updateFromSats(satsInput.value);
-    }
-
-    function updateFromSats(value) {
-      const cleaned = value.replace(/[^0-9]/g, '');
-      satsInput.value = cleaned;
-      if (!cleaned) {
-        btcInput.value = '';
-        usdInput.value = '';
-        return;
-      }
-      const btc = parseInt(cleaned, 10) / SATS_PER_BTC;
-      btcInput.value = btc.toFixed(8);
-      usdInput.value = btcPrice ? (btc * btcPrice).toFixed(2) : '';
-    }
-
-    function updateFromBtc(value) {
-      const cleaned = sanitizeDecimal(value);
-      btcInput.value = cleaned;
-      if (!cleaned || cleaned === '.') {
-        satsInput.value = '';
-        usdInput.value = '';
-        return;
-      }
-      const btc = Number(cleaned);
-      if (!Number.isFinite(btc)) return;
-      satsInput.value = String(Math.round(btc * SATS_PER_BTC));
-      usdInput.value = btcPrice ? (btc * btcPrice).toFixed(2) : '';
-    }
-
-    function updateFromUsd(value) {
-      const cleaned = sanitizeDecimal(value);
-      usdInput.value = cleaned;
-      if (!cleaned || cleaned === '.' || !btcPrice) {
-        satsInput.value = '';
-        btcInput.value = '';
-        return;
-      }
-      const usd = Number(cleaned);
-      if (!Number.isFinite(usd)) return;
-      const btc = usd / btcPrice;
-      btcInput.value = btc.toFixed(8);
-      satsInput.value = String(Math.round(btc * SATS_PER_BTC));
-    }
-
-    satsInput.addEventListener('input', () => updateFromSats(satsInput.value));
-    btcInput.addEventListener('input', () => updateFromBtc(btcInput.value));
-    usdInput.addEventListener('input', () => updateFromUsd(usdInput.value));
-
-    fetchPrice();
-    setInterval(fetchPrice, 60000);
-  }
-
   function setupChannelCalculator() {
     const tool = document.querySelector('[data-channel-tool]');
     if (!tool) return;
@@ -865,12 +783,6 @@
   function formatSats(sats) {
     if (sats >= SATS_PER_BTC) return `${sats.toLocaleString()} sats (${(sats / SATS_PER_BTC).toFixed(8)} BTC)`;
     return `${sats.toLocaleString()} sats`;
-  }
-
-  function sanitizeDecimal(value) {
-    const cleaned = value.replace(/[^0-9.]/g, '');
-    const parts = cleaned.split('.');
-    return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
   }
 
   function truncate(value, chars = 12) {

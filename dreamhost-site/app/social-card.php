@@ -79,34 +79,54 @@ function handle_social_card(string $slug): void
     readfile($file);
 }
 
-/** Describes the social share card for the standalone Mempool Fee Visualizer page. */
-function mempool_social_card_spec(): array
+/**
+ * Social cards for standalone tool pages, keyed by slug. Each tool's page lives at its 'path'
+ * and its card is served from /social/<slug>.jpg. Add an entry here when adding a tool page.
+ */
+function tool_social_card_specs(): array
 {
     return [
-        'section' => 'Tools',
-        'label' => 'Live Data',
-        'title' => 'Mempool Fee Visualizer',
-        'tags' => ['mempool', 'fees', 'bitcoin', 'lightning'],
-        'path' => '/mempool',
+        'mempool' => [
+            'section' => 'Tools',
+            'label' => 'Live Data',
+            'title' => 'Mempool Fee Visualizer',
+            'tags' => ['mempool', 'fees', 'bitcoin', 'lightning'],
+            'path' => '/mempool',
+        ],
+        'converter' => [
+            'section' => 'Tools',
+            'label' => 'Live Data',
+            'title' => 'Bitcoin Converter',
+            'tags' => ['sats', 'fiat', 'price history', 'bitcoin'],
+            'path' => '/converter',
+        ],
     ];
 }
 
-/** Absolute og:image URL for /mempool; the hash busts crawler caches when the card changes. */
-function mempool_social_card_url(): string
+/** Absolute og:image URL for a tool page; the hash busts crawler caches when the card changes. */
+function tool_social_card_url(string $slug): string
 {
     $siteUrl = rtrim((string) app_config('site_url'), '/');
-    return $siteUrl . '/social/mempool.jpg?v=' . social_card_hash(mempool_social_card_spec());
+    return $siteUrl . '/social/' . $slug . '.jpg?v=' . social_card_hash(tool_social_card_specs()[$slug]);
 }
 
-/** Serves /social/mempool.jpg, falling back to the generic preview if GD fails. */
-function handle_mempool_social_card(): void
+/** Serves /social/<slug>.jpg for a tool page, falling back to the generic preview if GD fails. */
+function handle_tool_social_card(string $slug): void
 {
+    $spec = tool_social_card_specs()[$slug] ?? null;
+    if ($spec === null) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Not found';
+        return;
+    }
+
     ob_start();
     try {
-        $file = social_card_file(mempool_social_card_spec(), 'mempool');
+        $file = social_card_file($spec, $slug);
     } catch (Throwable $exception) {
         ob_end_clean();
-        error_log('social card failed for mempool: ' . $exception->getMessage());
+        error_log('social card failed for ' . $slug . ': ' . $exception->getMessage());
         header('Location: ' . SOCIAL_CARD_FALLBACK, true, 302);
         return;
     }
