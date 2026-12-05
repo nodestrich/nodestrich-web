@@ -4473,6 +4473,12 @@ html[data-theme="blackout"] .logo-variant.for-blackout {
   border: 1px solid var(--edge-hi);
 }
 
-.theme-swatch.is-dark { background: linear-gradient(135deg, #2a0f3d, #07020f); }
+.theme-swatch.is-dark { background: linear-gradient(135deg, #d27bff, #6a2bd9); }
+
+/* Dark theme: the switcher icon picks up the purple gradient */
+html:not([data-theme]) .theme-switch-btn circle,
+html[data-theme="dark"] .theme-switch-btn circle { stroke: url(#theme-dot-gradient); }
+html:not([data-theme]) .theme-switch-btn path,
+html[data-theme="dark"] .theme-switch-btn path { fill: url(#theme-dot-gradient); }
 .theme-swatch.is-light { background: linear-gradient(135deg, #ffffff, #e9def6); }
 .theme-swatch.is-blackout { background: #000; }

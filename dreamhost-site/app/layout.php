@@ -130,7 +130,7 @@ function render_theme_switch(): string
     $options = ['dark' => 'Dark', 'light' => 'Light', 'blackout' => 'Blackout'];
     $html = '<div class="theme-switch" data-theme-switch>'
         . '<button type="button" class="theme-switch-btn" aria-label="Color theme" title="Color theme" aria-haspopup="true" aria-expanded="false" data-theme-toggle>'
-        . '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>'
+        . '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="theme-dot-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d27bff"/><stop offset="1" stop-color="#6a2bd9"/></linearGradient></defs><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>'
         . '</button>'
         . '<div class="theme-menu" role="menu" aria-label="Color theme" data-theme-menu hidden>';
     foreach ($options as $value => $label) {
