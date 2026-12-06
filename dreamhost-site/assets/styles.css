@@ -2167,7 +2167,8 @@ th { background: rgb(139 92 255 / 0.16); }
   accent-color: var(--magenta);
 }
 
-.checkbox-label { align-items: center; }
+/* Line the checkbox up with the inputs in the neighboring grid cells */
+.checkbox-label { align-self: end; align-items: center; min-height: 44px; padding-bottom: 0; }
 
 /* Search results need to stay legible over busy content */
 .search-results {
