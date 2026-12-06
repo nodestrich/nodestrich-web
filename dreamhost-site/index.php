@@ -24,8 +24,8 @@ try {
         exit;
     }
 
-    if (preg_match('#^/social/([a-z0-9-]+)\.jpg$#', $path, $card) === 1 && isset(tool_social_card_specs()[$card[1]])) {
-        handle_tool_social_card($card[1]);
+    if (preg_match('#^/social/([a-z0-9-]+)\.jpg$#', $path, $card) === 1 && isset(page_social_card_specs()[$card[1]])) {
+        handle_page_social_card($card[1]);
         exit;
     }
 

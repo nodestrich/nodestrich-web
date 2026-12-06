@@ -80,10 +80,11 @@ function handle_social_card(string $slug): void
 }
 
 /**
- * Social cards for standalone tool pages, keyed by slug. Each tool's page lives at its 'path'
- * and its card is served from /social/<slug>.jpg. Add an entry here when adding a tool page.
+ * Social cards for top-level pages and standalone tool pages, keyed by slug. Each card is served
+ * from /social/<slug>.jpg; 'path' is the URL shown in the card footer. Add an entry here when
+ * adding a page or tool, and pass page_social_card_url('<slug>') as the route's image.
  */
-function tool_social_card_specs(): array
+function page_social_card_specs(): array
 {
     return [
         'mempool' => [
@@ -100,20 +101,55 @@ function tool_social_card_specs(): array
             'tags' => ['sats', 'fiat', 'price history', 'bitcoin'],
             'path' => '/converter',
         ],
+        'learn' => [
+            'section' => 'Learn',
+            'label' => 'Knowledge Base',
+            'title' => 'Lightning Network Knowledge Base',
+            'tags' => ['guides', 'beginner', 'intermediate', 'advanced'],
+            'path' => '/learn',
+        ],
+        'tools' => [
+            'section' => 'Tools',
+            'label' => 'Directory',
+            'title' => 'Node Runner Tools',
+            'tags' => ['mempool', 'converter', 'bolt11', 'channels'],
+            'path' => '/tools',
+        ],
+        'highlights' => [
+            'section' => 'Highlights',
+            'label' => 'Curated',
+            'title' => 'Lightning Highlights',
+            'tags' => ['apps', 'tools', 'communities', 'lightning'],
+            'path' => '/highlights',
+        ],
+        'community' => [
+            'section' => 'Community',
+            'label' => 'Nostr',
+            'title' => 'Node Runners on Nostr',
+            'tags' => ['members', 'nodes', 'channels', 'nostr'],
+            'path' => '/community',
+        ],
+        'donate' => [
+            'section' => 'Donate',
+            'label' => 'Lightning',
+            'title' => 'Keep Nodestrich Running',
+            'tags' => ['lightning', 'zaps', 'open source'],
+            'path' => '/donate',
+        ],
     ];
 }
 
-/** Absolute og:image URL for a tool page; the hash busts crawler caches when the card changes. */
-function tool_social_card_url(string $slug): string
+/** Absolute og:image URL for a page or tool; the hash busts crawler caches when the card changes. */
+function page_social_card_url(string $slug): string
 {
     $siteUrl = rtrim((string) app_config('site_url'), '/');
-    return $siteUrl . '/social/' . $slug . '.jpg?v=' . social_card_hash(tool_social_card_specs()[$slug]);
+    return $siteUrl . '/social/' . $slug . '.jpg?v=' . social_card_hash(page_social_card_specs()[$slug]);
 }
 
-/** Serves /social/<slug>.jpg for a tool page, falling back to the generic preview if GD fails. */
-function handle_tool_social_card(string $slug): void
+/** Serves /social/<slug>.jpg for a page or tool, falling back to the generic preview if GD fails. */
+function handle_page_social_card(string $slug): void
 {
-    $spec = tool_social_card_specs()[$slug] ?? null;
+    $spec = page_social_card_specs()[$slug] ?? null;
     if ($spec === null) {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
@@ -123,7 +159,7 @@ function handle_tool_social_card(string $slug): void
 
     ob_start();
     try {
-        $file = social_card_file($spec, $slug);
+        $file = social_card_file($spec, 'page-' . $slug);
     } catch (Throwable $exception) {
         ob_end_clean();
         error_log('social card failed for ' . $slug . ': ' . $exception->getMessage());
